@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevFlow - Gestão de Projetos</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="cabecalho">
+        <h1>DevFlow</h1>
+        <button type="button" id="btnTema" class="btn-tema">Ativar Escuro</button>
+    </header>
+
+    <main class="container">
+        <div class="linha-paineis">
+            <section class="card card-form">
+                <h2>Cadastro de Projeto</h2>
+                <form id="formProjeto">
+                    <input type="hidden" id="projetoId">
+
+                    <div class="campo">
+                        <label for="codigo">Código</label>
+                        <input type="text" id="codigo" placeholder="Ex.: PRJ-001" required>
+                    </div>
+
+                    <div class="campo">
+                        <label for="titulo">Título</label>
+                        <input type="text" id="titulo" placeholder="Título do projeto" required>
+                    </div>
+
+                    <div class="campo">
+                        <label for="descricao">Descrição</label>
+                        <textarea id="descricao" rows="3" placeholder="Descreva o projeto (1 a 140 caracteres)" required></textarea>
+                        <p id="contador" class="texto-apoio">140 caracteres restantes</p>
+                    </div>
+
+                    <div class="campo">
+                        <label for="orcamento">Orçamento (R$)</label>
+                        <input type="number" id="orcamento" step="0.01" placeholder="Ex.: 1500.00" required>
+                    </div>
+
+                    <div class="campo">
+                        <label for="chaveAcesso">Chave de Acesso</label>
+                        <div class="campo-chave">
+                            <input type="password" id="chaveAcesso" placeholder="Digite a chave de acesso" required>
+                            <button type="button" id="btnOlho" class="btn-olho" aria-label="Mostrar chave de acesso">
+                                <i id="iconeOlho" class="ph ph-eye-slash"></i>
+                            </button>
+                        </div>
+                        <div class="barra-fundo">
+                            <div id="barraForca" class="barra-forca"></div>
+                        </div>
+                        <p id="textoForca" class="texto-apoio">Força da chave: --</p>
+                    </div>
+
+                    <button type="submit" id="btnSalvar" class="btn-principal">Salvar</button>
+                    <p id="mensagem" class="mensagem"></p>
+                </form>
+            </section>
+
+            <div class="coluna-lateral">
+                <section class="card">
+                    <h2>Controle de Orçamento</h2>
+                    <div class="resumo-orcamento">
+                        <p>Limite global: <strong id="limiteGlobal">R$ 5000.00</strong></p>
+                        <p>Total alocado: <strong id="totalAlocado">R$ 0.00</strong></p>
+                        <p>Saldo disponível: <strong id="saldoDisponivel">R$ 5000.00</strong></p>
+                    </div>
+                    <div id="alertaOrcamento" class="alerta-orcamento">
+                        Atenção: o total alocado atingiu 80% ou mais do orçamento global!
+                    </div>
+                </section>
+
+                <section class="card">
+                    <h2>Cronômetro Pomodoro</h2>
+                    <div id="visorPomodoro" class="visor-pomodoro">25:00</div>
+                    <div class="grupo-botoes">
+                        <button type="button" class="btn-tempo" data-segundos="1500">25 min</button>
+                        <button type="button" class="btn-tempo" data-segundos="300">5 min</button>
+                        <button type="button" class="btn-tempo" data-segundos="60">1 min teste</button>
+                    </div>
+                    <div class="grupo-botoes">
+                        <button type="button" id="btnIniciar" class="btn-principal">Iniciar</button>
+                        <button type="button" id="btnPausar" class="btn-secundario">Pausar</button>
+                        <button type="button" id="btnReiniciar" class="btn-secundario">Reiniciar</button>
+                    </div>
+                    <p id="textoCiclos" class="texto-apoio">Ciclos concluídos: 0</p>
+                </section>
+            </div>
+        </div>
+
+        <section class="card">
+            <h2>Projetos Cadastrados</h2>
+            <div class="tabela-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Código</th>
+                            <th>Título</th>
+                            <th>Descrição</th>
+                            <th>Orçamento</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabelaProjetos"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script src="script.js"></script>
+</body>
+</html>
