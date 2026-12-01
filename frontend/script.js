@@ -4,8 +4,13 @@ const projetoId = document.getElementById('projetoId');
 const inputCodigo = document.getElementById('codigo');
 const inputTitulo = document.getElementById('titulo');
 const inputDescricao = document.getElementById('descricao');
+const contador = document.getElementById('contador');
 const inputOrcamento = document.getElementById('orcamento');
 const inputChave = document.getElementById('chaveAcesso');
+const btnOlho = document.getElementById('btnOlho');
+const iconeOlho = document.getElementById('iconeOlho');
+const barraForca = document.getElementById('barraForca');
+const textoForca = document.getElementById('textoForca');
 const btnSalvar = document.getElementById('btnSalvar');
 const mensagem = document.getElementById('mensagem');
 const tbody = document.getElementById('tabelaProjetos');
@@ -13,6 +18,7 @@ const tbody = document.getElementById('tabelaProjetos');
 // 2 - Variaveis de estado
 const apiUrl = 'http://localhost:3000/projetos';
 let projetos = [];
+let aguardando = false;
 
 // 3 - Carregar e renderizar a tabela
 async function carregarProjetos() {
@@ -94,13 +100,22 @@ function renderizarTabela() {
     });
 }
 
-// 4 - Exibir mensagens na tela
+// 4 - Exibir mensagens e limpar formulario
 function exibirMensagem(texto, tipo) {
     mensagem.innerText = texto;
     mensagem.classList.remove('erro', 'sucesso');
     if (tipo) {
         mensagem.classList.add(tipo);
     }
+}
+
+function limparFormulario() {
+    formProjeto.reset();
+    // reset() nao limpa input hidden nem dispara o evento input
+    projetoId.value = '';
+    btnSalvar.innerText = 'Salvar';
+    atualizarContador();
+    atualizarForca();
 }
 
 // 5 - Salvar projeto (POST ou PUT)
@@ -138,11 +153,7 @@ async function salvarProjeto(event) {
     }
 
     exibirMensagem(resultado.mensagem, 'sucesso');
-    formProjeto.reset();
-    // reset() nao limpa input hidden cujo value foi alterado pelo JS
-    projetoId.value = '';
-    btnSalvar.innerText = 'Salvar';
-
+    limparFormulario();
     await carregarProjetos();
 }
 
@@ -159,6 +170,8 @@ function prepararEdicao(id) {
             inputChave.value = p.chave_acesso;
             btnSalvar.innerText = 'Atualizar';
             exibirMensagem('', '');
+            atualizarContador();
+            atualizarForca();
             return;
         }
     }
@@ -181,18 +194,78 @@ async function excluirProjeto(id) {
     }
 
     if (projetoId.value == id) {
-        formProjeto.reset();
-        projetoId.value = '';
-        btnSalvar.innerText = 'Salvar';
+        limparFormulario();
     }
 
     exibirMensagem(resultado.mensagem, 'sucesso');
     await carregarProjetos();
 }
 
-// 7 - Eventos e inicializacao
+// 7 - Contador de caracteres e controle do botao
+function atualizarContador() {
+    const tamanho = inputDescricao.value.length;
+    const restantes = 140 - tamanho;
+    contador.innerText = restantes + ' caracteres restantes';
+
+    if (restantes < 0) {
+        contador.classList.add('erro-texto');
+    } else {
+        contador.classList.remove('erro-texto');
+    }
+
+    atualizarBotao();
+}
+
+function atualizarBotao() {
+    const tamanho = inputDescricao.value.length;
+    if (!aguardando && tamanho >= 1 && tamanho <= 140) {
+        btnSalvar.disabled = false;
+    } else {
+        btnSalvar.disabled = true;
+    }
+}
+
+// 8 - Revelador e forca da chave de acesso
+function mostrarChave() {
+    inputChave.type = 'text';
+    iconeOlho.classList.remove('ph-eye-slash');
+    iconeOlho.classList.add('ph-eye');
+}
+
+function ocultarChave() {
+    inputChave.type = 'password';
+    iconeOlho.classList.remove('ph-eye');
+    iconeOlho.classList.add('ph-eye-slash');
+}
+
+function atualizarForca() {
+    const tam = inputChave.value.length;
+    barraForca.classList.remove('fraca', 'media', 'forte');
+
+    if (tam >= 12) {
+        barraForca.classList.add('forte');
+        textoForca.innerText = 'Força da chave: Forte';
+    } else if (tam >= 8) {
+        barraForca.classList.add('media');
+        textoForca.innerText = 'Força da chave: Média';
+    } else if (tam >= 4) {
+        barraForca.classList.add('fraca');
+        textoForca.innerText = 'Força da chave: Fraca';
+    } else {
+        textoForca.innerText = 'Força da chave: --';
+    }
+}
+
+// 9 - Eventos e inicializacao
 formProjeto.addEventListener('submit', salvarProjeto);
+inputDescricao.addEventListener('input', atualizarContador);
+inputChave.addEventListener('input', atualizarForca);
+btnOlho.addEventListener('mousedown', mostrarChave);
+btnOlho.addEventListener('mouseup', ocultarChave);
+btnOlho.addEventListener('mouseleave', ocultarChave);
 
 document.addEventListener('DOMContentLoaded', () => {
+    atualizarContador();
+    atualizarForca();
     carregarProjetos();
 });
