@@ -14,9 +14,13 @@ const textoForca = document.getElementById('textoForca');
 const btnSalvar = document.getElementById('btnSalvar');
 const mensagem = document.getElementById('mensagem');
 const tbody = document.getElementById('tabelaProjetos');
+const totalAlocado = document.getElementById('totalAlocado');
+const saldoDisponivel = document.getElementById('saldoDisponivel');
+const alertaOrcamento = document.getElementById('alertaOrcamento');
 
 // 2 - Variaveis de estado
 const apiUrl = 'http://localhost:3000/projetos';
+const LIMITE = 5000;
 let projetos = [];
 let aguardando = false;
 
@@ -25,6 +29,7 @@ async function carregarProjetos() {
     const resposta = await fetch(apiUrl);
     projetos = await resposta.json();
     renderizarTabela();
+    atualizarOrcamento();
 }
 
 function renderizarTabela() {
@@ -100,7 +105,32 @@ function renderizarTabela() {
     });
 }
 
-// 4 - Exibir mensagens e limpar formulario
+// 4 - Controle de orcamento e alerta condicional
+function calcularTotalAlocado() {
+    let total = 0;
+    for (let i = 0; i < projetos.length; i++) {
+        // Converte DECIMAL (string) para numero antes de somar
+        total += Number(projetos[i].orcamento);
+    }
+    return total;
+}
+
+function atualizarOrcamento() {
+    const total = calcularTotalAlocado();
+    const saldo = LIMITE - total;
+
+    totalAlocado.innerText = 'R$ ' + total.toFixed(2);
+    saldoDisponivel.innerText = 'R$ ' + saldo.toFixed(2);
+
+    // Usa add/remove (nunca toggle) para manter visivel acima de 80%
+    if (total >= LIMITE * 0.8) {
+        alertaOrcamento.classList.add('visivel');
+    } else {
+        alertaOrcamento.classList.remove('visivel');
+    }
+}
+
+// 5 - Mensagens, limpeza de formulario e anti-spam
 function exibirMensagem(texto, tipo) {
     mensagem.innerText = texto;
     mensagem.classList.remove('erro', 'sucesso');
@@ -113,21 +143,57 @@ function limparFormulario() {
     formProjeto.reset();
     // reset() nao limpa input hidden nem dispara o evento input
     projetoId.value = '';
-    btnSalvar.innerText = 'Salvar';
+    if (!aguardando) {
+        btnSalvar.innerText = 'Salvar';
+    }
     atualizarContador();
     atualizarForca();
 }
 
-// 5 - Salvar projeto (POST ou PUT)
+function iniciarAntiSpam() {
+    aguardando = true;
+    btnSalvar.innerText = 'Aguarde 3s...';
+    atualizarBotao();
+
+    setTimeout(() => {
+        aguardando = false;
+        btnSalvar.innerText = projetoId.value != '' ? 'Atualizar' : 'Salvar';
+        atualizarBotao();
+    }, 3000);
+}
+
+// 6 - Salvar projeto (POST ou PUT)
 async function salvarProjeto(event) {
     event.preventDefault();
 
     const id = projetoId.value;
+    const valorOrcamento = Number(inputOrcamento.value);
+
+    if (isNaN(valorOrcamento) || valorOrcamento <= 0) {
+        exibirMensagem('O orçamento deve ser maior que zero.', 'erro');
+        return;
+    }
+
+    let saldoParaValidacao = LIMITE - calcularTotalAlocado();
+    if (id != '') {
+        // Na edicao, soma o valor antigo do proprio projeto ao saldo disponivel
+        for (let i = 0; i < projetos.length; i++) {
+            if (projetos[i].id == id) {
+                saldoParaValidacao += Number(projetos[i].orcamento);
+            }
+        }
+    }
+
+    if (valorOrcamento > saldoParaValidacao) {
+        exibirMensagem('Orçamento ultrapassa o saldo disponível (R$ ' + saldoParaValidacao.toFixed(2) + ').', 'erro');
+        return;
+    }
+
     const dados = {
         codigo: inputCodigo.value,
         titulo: inputTitulo.value,
         descricao: inputDescricao.value,
-        orcamento: Number(inputOrcamento.value),
+        orcamento: valorOrcamento,
         chave_acesso: inputChave.value
     };
 
@@ -154,10 +220,11 @@ async function salvarProjeto(event) {
 
     exibirMensagem(resultado.mensagem, 'sucesso');
     limparFormulario();
+    iniciarAntiSpam();
     await carregarProjetos();
 }
 
-// 6 - Editar e excluir
+// 7 - Editar e excluir
 function prepararEdicao(id) {
     for (let i = 0; i < projetos.length; i++) {
         if (projetos[i].id == id) {
@@ -168,7 +235,9 @@ function prepararEdicao(id) {
             inputDescricao.value = p.descricao;
             inputOrcamento.value = p.orcamento;
             inputChave.value = p.chave_acesso;
-            btnSalvar.innerText = 'Atualizar';
+            if (!aguardando) {
+                btnSalvar.innerText = 'Atualizar';
+            }
             exibirMensagem('', '');
             atualizarContador();
             atualizarForca();
@@ -201,7 +270,7 @@ async function excluirProjeto(id) {
     await carregarProjetos();
 }
 
-// 7 - Contador de caracteres e controle do botao
+// 8 - Contador de caracteres e controle do botao
 function atualizarContador() {
     const tamanho = inputDescricao.value.length;
     const restantes = 140 - tamanho;
@@ -225,7 +294,7 @@ function atualizarBotao() {
     }
 }
 
-// 8 - Revelador e forca da chave de acesso
+// 9 - Revelador e forca da chave de acesso
 function mostrarChave() {
     inputChave.type = 'text';
     iconeOlho.classList.remove('ph-eye-slash');
@@ -256,7 +325,7 @@ function atualizarForca() {
     }
 }
 
-// 9 - Eventos e inicializacao
+// 10 - Eventos e inicializacao
 formProjeto.addEventListener('submit', salvarProjeto);
 inputDescricao.addEventListener('input', atualizarContador);
 inputChave.addEventListener('input', atualizarForca);
