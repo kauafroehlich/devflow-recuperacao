@@ -17,12 +17,24 @@ const tbody = document.getElementById('tabelaProjetos');
 const totalAlocado = document.getElementById('totalAlocado');
 const saldoDisponivel = document.getElementById('saldoDisponivel');
 const alertaOrcamento = document.getElementById('alertaOrcamento');
+const btnTema = document.getElementById('btnTema');
+const visorPomodoro = document.getElementById('visorPomodoro');
+const botoesTempo = document.querySelectorAll('.btn-tempo');
+const btnIniciar = document.getElementById('btnIniciar');
+const btnPausar = document.getElementById('btnPausar');
+const btnReiniciar = document.getElementById('btnReiniciar');
+const textoCiclos = document.getElementById('textoCiclos');
 
 // 2 - Variaveis de estado
 const apiUrl = 'http://localhost:3000/projetos';
 const LIMITE = 5000;
 let projetos = [];
 let aguardando = false;
+let escuro = false;
+let relogio = null;
+let tempoInicial = 1500;
+let tempo = 1500;
+let ciclos = 0;
 
 // 3 - Carregar e renderizar a tabela
 async function carregarProjetos() {
@@ -325,16 +337,81 @@ function atualizarForca() {
     }
 }
 
-// 10 - Eventos e inicializacao
+// 10 - Alternancia de tema
+function alternarTema() {
+    escuro = !escuro;
+    document.body.classList.toggle('modo-escuro');
+    btnTema.innerText = escuro ? 'Voltar ao Claro' : 'Ativar Escuro';
+}
+
+// 11 - Cronometro Pomodoro e ciclos
+function atualizarVisor() {
+    const minutos = Math.floor(tempo / 60);
+    const segundos = tempo % 60;
+    const minTexto = minutos < 10 ? '0' + minutos : minutos;
+    const segTexto = segundos < 10 ? '0' + segundos : segundos;
+    visorPomodoro.innerText = minTexto + ':' + segTexto;
+}
+
+function iniciarPomodoro() {
+    // Impede criar multiplos setInterval se ja houver um ativo
+    if (relogio != null || tempo <= 0) {
+        return;
+    }
+
+    relogio = setInterval(() => {
+        tempo = tempo - 1;
+
+        if (tempo <= 0) {
+            clearInterval(relogio);
+            relogio = null;
+            tempo = 0;
+            visorPomodoro.innerText = 'Ciclo concluído!';
+            ciclos = ciclos + 1;
+            textoCiclos.innerText = 'Ciclos concluídos: ' + ciclos;
+            return;
+        }
+
+        atualizarVisor();
+    }, 1000);
+}
+
+function pausarPomodoro() {
+    clearInterval(relogio);
+    relogio = null;
+}
+
+function reiniciarPomodoro() {
+    clearInterval(relogio);
+    relogio = null;
+    tempo = tempoInicial;
+    atualizarVisor();
+}
+
+// 12 - Eventos e inicializacao
 formProjeto.addEventListener('submit', salvarProjeto);
 inputDescricao.addEventListener('input', atualizarContador);
 inputChave.addEventListener('input', atualizarForca);
 btnOlho.addEventListener('mousedown', mostrarChave);
 btnOlho.addEventListener('mouseup', ocultarChave);
 btnOlho.addEventListener('mouseleave', ocultarChave);
+btnTema.addEventListener('click', alternarTema);
+btnIniciar.addEventListener('click', iniciarPomodoro);
+btnPausar.addEventListener('click', pausarPomodoro);
+btnReiniciar.addEventListener('click', reiniciarPomodoro);
+
+botoesTempo.forEach((botao) => {
+    botao.addEventListener('click', () => {
+        pausarPomodoro();
+        tempoInicial = Number(botao.getAttribute('data-segundos'));
+        tempo = tempoInicial;
+        atualizarVisor();
+    });
+});
 
 document.addEventListener('DOMContentLoaded', () => {
     atualizarContador();
     atualizarForca();
+    atualizarVisor();
     carregarProjetos();
 });
