@@ -70,17 +70,15 @@ Com o servidor Node.js rodando, abra o arquivo `frontend/index.html` usando a ex
 | `PUT` | `/projetos/:id` | Atualiza um projeto existente pelo `id` | `200`, `400`, `404`, `409`, `500` |
 | `DELETE` | `/projetos/:id` | Remove um projeto pelo `id` | `200`, `404`, `500` |
 
-## Pontos Críticos Resolvidos
+## Detalhes de Funcionamento
 
-- **Tratamento de código duplicado (`ER_DUP_ENTRY`):** A coluna `codigo` possui restrição `UNIQUE` no MySQL. Quando ocorre tentativa de cadastro ou atualização com código repetido, o `mysql2` retorna `err.code == 'ER_DUP_ENTRY'` no callback do `db.query`. Em `backend/server.js`, a função `tratarErroSql` captura esse código e devolve status `409` em JSON com a mensagem `"Já existe um projeto com este código."`, evitando que o servidor caia.
-- **Ordem dos parâmetros no `PUT`:** O `UPDATE` envia o array explícito `[codigo, titulo, descricao, orcamento, chave_acesso, id]` respeitando a ordem exata dos placeholders `?`.
-- **Limpeza do `input hidden` após `reset()`:** Em `limparFormulario()`, logo após `formProjeto.reset()`, o campo oculto é limpo com `projetoId.value = ''` e os medidores visuais são atualizados manualmente, pois `reset()` não altera `hidden` nem dispara `input`.
-- **Tabela sem duplicação:** `renderizarTabela()` executa `tbody.innerHTML = ''` antes de criar as linhas e usa `data-id` com `querySelectorAll` nos botões de ação.
-- **Soma numérica do orçamento e edição:** Os valores `DECIMAL` retornados como texto pelo `mysql2` são convertidos com `Number()` em `calcularTotalAlocado()`. Na edição, `salvarProjeto()` soma o orçamento anterior do projeto sendo editado ao saldo disponível para não bloquear atualizações válidas.
-- **Tarja de alerta de 80%:** `atualizarOrcamento()` usa `classList.add('visivel')` quando `total >= LIMITE * 0.8` (`R$ 4000.00`) e `classList.remove('visivel')` caso contrário, sem `toggle()`.
-- **Revelador e força da chave de acesso:** O ícone de olho usa `mousedown` para revelar e `mouseup` + `mouseleave` para ocultar; `atualizarForca()` remove as 3 classes e testa do maior para o menor (`>= 12`, `>= 8`, `>= 4`).
-- **Botão Salvar com duas regras e anti-spam:** `atualizarBotao()` exige `!aguardando && tamanho >= 1 && tamanho <= 140`. Ao fim do `setTimeout` de 3 segundos, `iniciarAntiSpam()` define `aguardando = false` e chama `atualizarBotao()`.
-- **Pomodoro e escopo de ciclos:** As variáveis `relogio` e `ciclos` ficam no escopo global. `iniciarPomodoro()` só inicia `setInterval` se `relogio == null`, e `atualizarVisor()` formata `MM:SS` com `Math.floor()`, `%` e zero à esquerda.
+- **Código duplicado no MySQL (`ER_DUP_ENTRY`):** A coluna `codigo` tem a restrição `UNIQUE` no banco. Se alguém tentar cadastrar ou editar um projeto usando um código que já existe, o `mysql2` envia o erro com `err.code == 'ER_DUP_ENTRY'` no callback do `db.query`. No `backend/server.js`, esse erro é tratado retornando status `409` em JSON com uma mensagem de aviso, sem derrubar o servidor.
+- **Ordem dos parâmetros no `PUT`:** No `UPDATE`, os valores são passados no array `[codigo, titulo, descricao, orcamento, chave_acesso, id]`, seguindo a ordem exata dos `?` da consulta SQL.
+- **Limpeza do formulário após editar:** Depois de `formProjeto.reset()`, o campo oculto é zerado com `projetoId.value = ''` e o contador e a força da chave são atualizados manualmente para que o próximo envio crie um projeto novo (`POST`).
+- **Listagem sem linhas repetidas:** Antes de montar a tabela, `tbody.innerHTML` é limpo e os botões **Editar** e **Excluir** usam `data-id`.
+- **Cálculo de orçamento e alerta de 80%:** Os valores recebidos do banco são convertidos com `Number()` antes de somar. Quando o total alocado chega a 80% do limite (`R$ 4000.00`), a tarja de alerta recebe a classe `visivel` com `classList.add()` e é removida com `classList.remove()` quando fica abaixo disso. Na edição, o orçamento antigo do projeto é somado ao saldo disponível na validação.
+- **Chave de acesso e botão Salvar:** O ícone de olho mostra a senha com `mousedown` e oculta com `mouseup` e `mouseleave`. A barra de força verifica o tamanho do maior para o menor (`12+`, `8+` e `4+`). O botão **Salvar** fica ativo apenas entre `1` e `140` caracteres e é bloqueado por 3 segundos após um envio bem-sucedido usando `setTimeout`.
+- **Pomodoro e tema:** A alternância de tema usa `document.body.classList.toggle('modo-escuro')`. O cronômetro formata `MM:SS` com `Math.floor()` e `%`, evita iniciar dois `setInterval` ao mesmo tempo e guarda o total de ciclos concluídos fora das funções.
 
 ## Capturas de Tela
 

@@ -45,7 +45,7 @@ async function carregarProjetos() {
 }
 
 function renderizarTabela() {
-    // Limpa o tbody antes de renderizar para nao duplicar linhas
+    // Limpa a tabela antes de preencher
     tbody.innerHTML = '';
 
     if (projetos.length == 0) {
@@ -121,7 +121,7 @@ function renderizarTabela() {
 function calcularTotalAlocado() {
     let total = 0;
     for (let i = 0; i < projetos.length; i++) {
-        // Converte DECIMAL (string) para numero antes de somar
+        // Converte para numero antes de somar
         total += Number(projetos[i].orcamento);
     }
     return total;
@@ -134,7 +134,7 @@ function atualizarOrcamento() {
     totalAlocado.innerText = 'R$ ' + total.toFixed(2);
     saldoDisponivel.innerText = 'R$ ' + saldo.toFixed(2);
 
-    // Usa add/remove (nunca toggle) para manter visivel acima de 80%
+    // Mostra ou esconde o alerta de 80%
     if (total >= LIMITE * 0.8) {
         alertaOrcamento.classList.add('visivel');
     } else {
@@ -153,7 +153,7 @@ function exibirMensagem(texto, tipo) {
 
 function limparFormulario() {
     formProjeto.reset();
-    // reset() nao limpa input hidden nem dispara o evento input
+    // Limpa o id oculto e atualiza os campos
     projetoId.value = '';
     if (!aguardando) {
         btnSalvar.innerText = 'Salvar';
@@ -181,14 +181,14 @@ async function salvarProjeto(event) {
     const id = projetoId.value;
     const valorOrcamento = Number(inputOrcamento.value);
 
-    if (isNaN(valorOrcamento) || valorOrcamento <= 0) {
+    if (!valorOrcamento || valorOrcamento <= 0) {
         exibirMensagem('O orçamento deve ser maior que zero.', 'erro');
         return;
     }
 
     let saldoParaValidacao = LIMITE - calcularTotalAlocado();
     if (id != '') {
-        // Na edicao, soma o valor antigo do proprio projeto ao saldo disponivel
+        // Na edicao, soma o valor antigo do projeto ao saldo disponivel
         for (let i = 0; i < projetos.length; i++) {
             if (projetos[i].id == id) {
                 saldoParaValidacao += Number(projetos[i].orcamento);
@@ -354,7 +354,7 @@ function atualizarVisor() {
 }
 
 function iniciarPomodoro() {
-    // Impede criar multiplos setInterval se ja houver um ativo
+    // Evita iniciar dois cronometros ao mesmo tempo
     if (relogio != null || tempo <= 0) {
         return;
     }
@@ -382,8 +382,7 @@ function pausarPomodoro() {
 }
 
 function reiniciarPomodoro() {
-    clearInterval(relogio);
-    relogio = null;
+    pausarPomodoro();
     tempo = tempoInicial;
     atualizarVisor();
 }

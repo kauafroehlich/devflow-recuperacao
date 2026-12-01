@@ -320,10 +320,6 @@ th {
     background-color: #b91c1c;
 }
 
-.sumido {
-    display: none;
-}
-
 /* Modo Escuro */
 body.modo-escuro {
     background-color: #111827;
